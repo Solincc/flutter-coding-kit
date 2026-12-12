@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 在 **Antigravity / Codex / Claude Code** 中写新功能、重构或修 Bug 前，提示 Agent 加载 `flutter-safe-coding` Skill 即可。
 
-### 3. 可选：为特定项目追加私有规则
+### 3. 可选：为特定项目追加私有规则（并屏蔽臃肿的团队 `AGENTS.md`）
 
 在本地创建（不进入任何开源仓库）：
 
@@ -51,7 +51,18 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ~/.config/flr-projects/<你的项目目录名>/coding_rules.md
 ```
 
-写入该项目的 UIKit 组件名、日志工具、鉴权 Provider 等专属约束，Agent 会在编码时自动一并遵守。
+写入该项目的 UIKit 组件名、日志工具、鉴权 Provider 及 **CI 硬红线精华（< 1 KB）**，Agent 会在编码时自动一并遵守。
+
+> **为什么推荐搭配「上下文瘦身 + 局部覆盖」？**  
+> 如果你的全局 `CLAUDE.md` 混杂了其他技术栈，或公司仓库自带 50KB+ 的 `AGENTS.md`，常驻上下文会严重稀释本 Skill 的执行力：
+> - **全局 `CLAUDE.md`**：只保留 < 50 行的通用协作原则，其他技术栈（如 [`ios-coding-kit`](https://github.com/Solin-lucky/ios-coding-kit)）拆成独立按需 Skill；
+> - **Codex 局部覆盖**：用本地 `AGENTS.override.md` + `.git/info/exclude` 顶掉大体积 `AGENTS.md`（零改动 `.gitignore`），并在其中加 1 行条件引导：「编写或重构 Flutter 业务代码前加载 `flutter-safe-coding`」；
+> - **完整实践指南**：见 [《当团队 AGENTS.md 膨胀到 50KB：如何在零改动公司仓库的前提下重构个人多 Agent 工程体系》](docs/ai-context-hygiene-and-skills.md)。
+
+## 触发策略：为什么不做成无条件全自动？
+
+- `flutter-safe-coding` 自带语义匹配元数据，建议配合项目路由做**「有条件自动触发」**（写/改 Flutter 业务逻辑时自动加载，纯问答或单行文案调整跳过，避免上下文膨胀）。
+- 提交前门禁请配合 [**`flutter-review-kit`**](https://github.com/Solin-lucky/flutter-review-kit)：写完代码后，在**干净新会话**里用 `/flutter-review` 做提交前独立审查。
 
 ## 卸载
 
