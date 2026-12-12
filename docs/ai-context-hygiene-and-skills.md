@@ -1,6 +1,6 @@
 # 当团队 `AGENTS.md` 过于臃肿：如何在零改动公司仓库的前提下重构个人多 Agent 工程体系
 
-> 在多人协作的公司仓库里，你往往改不动团队那份不断膨胀、过于臃肿的 `AGENTS.md`，也同时在使用 **Claude Code / Codex / Antigravity** 等多个 AI 编程工具。本文总结了一套**零侵入团队仓库、跨三端同步、且能同时防住「上下文腐烂（Context Rot）」与「补丁式代码」**的工程实践。
+> 在多人协作的公司仓库里，你往往改不动团队那份不断膨胀、过于臃肿的 `AGENTS.md`，也同时在使用 **Claude Code / Codex / Antigravity** 等多个 AI 编程工具。本文总结了一套**零侵入团队仓库、跨多 Agent 同步、且能同时防住「上下文腐烂（Context Rot）」与「补丁式代码」**的工程实践。
 
 ---
 
@@ -18,16 +18,16 @@
 
 | 层级 | 载体 | 职责边界 | 目标体积 |
 | :--- | :--- | :--- | :--- |
-| **1. 全局元规则** | `~/.agents/AGENTS.md`（软链至三端） | 只放跨语言通用协作原则（如 Karpathy 四原则：先想后写、简洁优先、精准修改、目标驱动） | **< 2 KB（~20–50 行）** |
+| **1. 全局元规则** | `~/.agents/AGENTS.md`（软链至各 Agent） | 只放跨语言通用协作原则（如 Karpathy 四原则：先想后写、简洁优先、精准修改、目标驱动） | **< 2 KB（~20–50 行）** |
 | **2. 写前预防 Skill** | [`flutter-coding-kit`](https://github.com/Solin-lucky/flutter-coding-kit)（`flutter-safe-coding`） | 写 Flutter 代码前按需加载：`Explore → Plan → Code → Verify` + 9 大工程域红线 + Good/Bad 模板 | **~120 行 + 按需 `references/`** |
 | **3. 提交前门禁 Skill** | [`flutter-review-kit`](https://github.com/Solin-lucky/flutter-review-kit)（`flr-review` + `flutter-pre-commit-review`） | 提交前在**干净上下文**触发：1 秒确定性脚本 + P0/P1 深度语义审查 | **< 50 行 + 零依赖脚本** |
 | **4. 其他平台/技术栈备存** | 按技术栈独立拆库（如 [`ios-coding-kit`](https://github.com/Solin-lucky/ios-coding-kit) 等原生 Android / iOS / 后端 Skill） | 特定原生平台规则独立存放，写 Flutter 跨平台代码时不进入上下文 | **按需加载** |
 | **5. 本机项目增量** | `~/.config/flr-projects/<repo>/` | 放该团队仓库的 **< 1 KB 硬红线精华**（`coding_rules.md` / `extra_rules.md`）与联动脚本（`extra_checks.sh`） | **< 1 KB（10–20 行）** |
 
-### 全局规则如何做到「三端单一真源」？
+### 全局规则如何做到「多 Agent 单一真源」？
 各家工具全局规则路径不统一：**Claude Code** 读 `~/.claude/CLAUDE.md`，**Codex** 读 `~/.codex/AGENTS.md`，**Antigravity** 读 `~/.gemini/GEMINI.md`（单独写进 `AGENTS.md` 并不会让 Claude Code 自动读取）。
 
-最干净的做法是以 `~/.agents/AGENTS.md` 为唯一真源，用软链同步三端：
+最干净的做法是以 `~/.agents/AGENTS.md` 为唯一真源，用软链同步到各 Agent：
 
 ```bash
 mkdir -p ~/.agents ~/.claude ~/.codex ~/.gemini
@@ -42,7 +42,7 @@ ln -sf "$HOME/.agents/AGENTS.md" "$HOME/.gemini/GEMINI.md"
 
 ---
 
-## 三、不改公司仓库，三端如何屏蔽过于臃肿的团队 `AGENTS.md`？
+## 三、不改公司仓库，多 Agent 如何屏蔽过于臃肿的团队 `AGENTS.md`？
 
 不同工具加载规则文件的机制不同，无需修改团队 `.gitignore` 或 `AGENTS.md`：
 
