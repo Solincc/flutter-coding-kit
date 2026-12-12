@@ -55,7 +55,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 > **为什么推荐搭配「上下文瘦身 + 局部覆盖」？**  
 > 如果你的全局 `CLAUDE.md` 混杂了其他技术栈，或公司仓库自带 50KB+ 的 `AGENTS.md`，常驻上下文会严重稀释本 Skill 的执行力：
-> - **全局 `CLAUDE.md`**：只保留 < 50 行的通用协作原则，其他技术栈（如 [`ios-coding-kit`](https://github.com/Solin-lucky/ios-coding-kit)）拆成独立按需 Skill；
+> - **全局底座**：用 `~/.agents/AGENTS.md` 作为 < 50 行通用协作原则的单一真源，软链至 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 与 `~/.gemini/GEMINI.md`，其他技术栈（如 [`ios-coding-kit`](https://github.com/Solin-lucky/ios-coding-kit)）拆成独立按需 Skill；
 > - **Codex 局部覆盖**：用本地 `AGENTS.override.md` + `.git/info/exclude` 顶掉大体积 `AGENTS.md`（零改动 `.gitignore`），并在其中加 1 行条件引导：「编写或重构 Flutter 业务代码前加载 `flutter-safe-coding`」；
 > - **完整实践指南**：见 [《当团队 AGENTS.md 膨胀到 50KB：如何在零改动公司仓库的前提下重构个人多 Agent 工程体系》](docs/ai-context-hygiene-and-skills.md)。
 

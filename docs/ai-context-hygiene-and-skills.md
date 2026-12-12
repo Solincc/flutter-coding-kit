@@ -18,11 +18,23 @@
 
 | 层级 | 载体 | 职责边界 | 目标体积 |
 | :--- | :--- | :--- | :--- |
-| **1. 全局元规则** | `~/.claude/CLAUDE.md` | 只放跨语言通用协作原则（如 Karpathy 四原则：先想后写、简洁优先、精准修改、目标驱动） | **< 2 KB（~20–50 行）** |
+| **1. 全局元规则** | `~/.agents/AGENTS.md`（软链至三端） | 只放跨语言通用协作原则（如 Karpathy 四原则：先想后写、简洁优先、精准修改、目标驱动） | **< 2 KB（~20–50 行）** |
 | **2. 写前预防 Skill** | [`flutter-coding-kit`](https://github.com/Solin-lucky/flutter-coding-kit)（`flutter-safe-coding`） | 写 Flutter 代码前按需加载：`Explore → Plan → Code → Verify` + 9 大工程域红线 + Good/Bad 模板 | **~120 行 + 按需 `references/`** |
 | **3. 提交前门禁 Skill** | [`flutter-review-kit`](https://github.com/Solin-lucky/flutter-review-kit)（`flr-review` + `flutter-pre-commit-review`） | 提交前在**干净上下文**触发：1 秒确定性脚本 + P0/P1 深度语义审查 | **< 50 行 + 零依赖脚本** |
 | **4. 其他技术栈备存** | 如 [`ios-coding-kit`](https://github.com/Solin-lucky/ios-coding-kit)（`ios-swift-coding`） | 原生 iOS/Swift 规则独立拆库，写 Flutter 时绝不进入上下文 | **按需加载** |
 | **5. 本机项目增量** | `~/.config/flr-projects/<repo>/` | 放该团队仓库的 **< 1 KB 硬红线精华**（`coding_rules.md` / `extra_rules.md`）与联动脚本（`extra_checks.sh`） | **< 1 KB（10–20 行）** |
+
+### 全局规则如何做到「三端单一真源」？
+各家工具全局规则路径不统一：**Claude Code** 读 `~/.claude/CLAUDE.md`，**Codex** 读 `~/.codex/AGENTS.md`，**Antigravity** 读 `~/.gemini/GEMINI.md`（单独写进 `AGENTS.md` 并不会让 Claude Code 自动读取）。
+
+最干净的做法是以 `~/.agents/AGENTS.md` 为唯一真源，用软链同步三端：
+
+```bash
+mkdir -p ~/.agents ~/.claude ~/.codex ~/.gemini
+ln -sf "$HOME/.agents/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+ln -sf "$HOME/.agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
+ln -sf "$HOME/.agents/AGENTS.md" "$HOME/.gemini/GEMINI.md"
+```
 
 ### 为什么拆分后「不会削弱原子性」？
 - Skills（`SKILL.md`）在现代 Agent Harness 中采用**渐进式披露（Progressive Disclosure）**：平时只加载几行 YAML 元数据，只有命中任务时才拉入正文；写代码加载 `flutter-safe-coding`，提交前新开会话加载 `flutter-pre-commit-review`，彼此**正交互补**。
