@@ -1,20 +1,25 @@
 # Flutter Safe Coding Kit
 
-一套跨 Agent（**Antigravity / Codex / Claude Code**）的 Flutter 编码规范 Skill，在 AI **写代码之前** 从根源防住常见线上事故与「打补丁式」代码。
+一套跨 Agent（**Antigravity / Codex / Claude Code**）的 Flutter 编码规范 Skill，结合 **Anthropic Claude Code 官方最佳实践** 与 **@poteto（Lauren Tan）`pstack` 工程方法论**，在 AI **写代码之前** 从根源防住常见线上事故与「打补丁式」代码。
 
-与代码审查工具配合使用：**写前预防（本仓库） + 提交前拦截（`flutter-review-kit`）**。
+与代码审查工具配合使用：**写前预防（本仓库） + 提交前拦截（[`flutter-review-kit`](https://github.com/Solin-lucky/flutter-review-kit)）**。
 
-## 覆盖的核心工程问题
+## 工程工作流（Explore → Plan → Code → Verify）
 
-1. **根因优先（反打补丁）**：禁止在巨型 Widget 里堆 `if (!mounted)`、空 `setState(() {})` 或局部布尔补丁，先理清生命周期归属。
-2. **第三方库与原生 SDK**：禁止未授权加依赖；SDK / `MethodChannel` 必须走防腐层；播放器/相机/Surface 显式管理租约与释放。
-3. **运行环境与配置环境**：`.env` / `--dart-define` 隔离环境配置；Debug/沙箱开关默认 `false` 且禁写生产配置；显式适配多平台（iOS / Android / Web / Desktop）差异。
-4. **安全与隐私**：禁硬编码密钥与敏感日志；深链/`extra` 边界校验；64 位 ID 保持 `String`、Raw `Map` 止步 Data 层；401 单轮并发刷新锁。
-5. **支付与金额精度**：客户端用整数分（`int cents`）计算；服务端验单并核对金额；三方支付无回调切回前台释放锁；未知态查单而非判失败；`PopScope` 防连点退出；缺失金额保持 `null` 展示 `--`。
-6. **弱网、防连点与并发**：防 Double-Push / 重复提交；按需关闭框架后台指数退避重试；禁 UI 内 N+1；异步回调校验代次与会话。
-7. **断网后恢复**：区分主/次模块降级与重试；前后台/重连触发幂等代次刷新；`dispose`/`onDispose` 释放 `CancelToken`/`Timer`/`StreamSubscription`。
-8. **缓存与本地存储**：凭证进 `SecureStorage`，业务数据经 Repository 进本地库（禁直访 DAO），缓存带 `schemaVersion` + TTL + 容量上限。
-9. **切换账号（会话隔离）**：用户态 Provider 绑定 `userId` 真源；切号清理内存缓存/游标/草稿/推送与 IM 绑定；异步落盘与提交前重校 `boundUserId == currentUserId`。
+1. **Explore First（先调查再动手）**：改代码前先追踪调用链、生命周期归属与现有实现；修 Bug 先复现并定位根因，证伪的假设立即丢弃。
+2. **Plan Verifiable Units（先定边界与可验证单元）**：拆分为可独立验证的小单元，提前梳理跨模块边界、异常与弱网/切号路径。
+3. **Code with Discipline（10 大核心域红线）**：
+   - **根因优先（反打补丁）**：禁空 `setState(() {})`，不在大文件里堆 flag / `if (!mounted)` 补丁。
+   - **第三方库与原生 SDK**：禁未授权加依赖；SDK / `MethodChannel` 走防腐层；Surface/播放器显式租约。
+   - **运行环境与配置环境**：`.env` / `--dart-define` 隔离配置；Debug/沙箱开关默认 `false` 且禁写生产配置；显式适配多平台。
+   - **安全与隐私**：禁硬编码密钥与敏感日志；深链/`extra` 边界校验；64 位 ID 保持 `String`、Raw `Map` 止步 Data 层；401 单轮并发刷新锁。
+   - **支付与金额精度**：定点数分（`int cents`）运算；服务端验单并核对金额；三方支付无回调切回前台释放锁；未知态查单而非判失败；`PopScope` 防退出；缺失金额展示 `--`。
+   - **弱网、防连点与并发**：防 Double-Push/重复提交；按需关闭框架后台指数退避重试；禁 UI 内 N+1；异步回调校验代次与会话。
+   - **断网后恢复**：区分主/次模块降级与重试；前后台/重连触发幂等代次刷新；及时释放 `CancelToken`/`Timer`/`StreamSubscription`。
+   - **缓存与本地存储**：凭证进 `SecureStorage`，业务数据经 Repository 进本地库（禁直访 DAO），缓存带 `schemaVersion` + TTL + 容量上限。
+   - **切换账号（会话隔离）**：用户态 Provider 绑定 `userId` 真源；切号清理缓存/游标/草稿/IM 绑定；异步落盘与提交前重校 `boundUserId == currentUserId`。
+   - **UIKit 与 L10n**：复用项目设计 Token、组件与国际化。
+4. **Deslop & Prove It Works（去噪与行为验证）**：提交前自查清理多余注释、空壳抽象与死开关；测试外部行为（乱序异步、断网、切号）而非内部实现细节，并跑通真实静态检查与单测。
 
 ## 快速开始
 
@@ -53,3 +58,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```bash
 bash uninstall.sh
 ```
+
+## 参考与致谢
+
+- [Anthropic — Claude Code Best Practices & Agentic Coding](https://www.anthropic.com/engineering/claude-code-best-practices)（`Explore → Plan → Code → Commit` 工作流、精简上下文、可验证检查与 Good/Bad 示例规范）
+- [anthropics/skills](https://github.com/anthropics/skills)（Agent Skills `SKILL.md` + `references/` 渐进式加载结构）
+- [@poteto (Lauren Tan) — pstack / poteto-mode](https://github.com/poteto/pstack)（根因优先 `principle-fix-root-causes`、可验证单元拆分、去噪 `/unslop` 与行为验证 `principle-prove-it-works`）
+- [obra/superpowers](https://github.com/obra/superpowers)（先设计后编码、工作区隔离与行为驱动验证理念）

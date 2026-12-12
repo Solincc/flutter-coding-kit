@@ -1,18 +1,23 @@
-# Flutter Safe Coding Patterns
+# Flutter Safe Coding Patterns (Good vs Bad)
 
-Concrete Dart implementation patterns corresponding to `SKILL.md`.
+Concrete Dart examples following Anthropic's skill authoring practice: show what to do and what to avoid.
 
-## 1. Generation + Session Guarded Controller (Weak Network & Account Switch)
+## 1. Root-Cause Lifecycle vs Patch-on-Patch
 
+**Bad (patch-on-patch inside a growing widget):**
 ```dart
-class SampleState {
-  const SampleState({this.items = const [], this.isLoading = false});
-  final List<String> items;
-  final bool isLoading;
+bool _isLoading = false;
+Future<void> _load() async {
+  _isLoading = true;
+  final data = await api.fetch(); // No cancel, no generation, no user binding
+  if (!mounted) return;
+  _items = data;
+  setState(() {}); // Blind full-subtree refresh
 }
+```
 
-// Watch currentUserIdProvider in build() so account switches auto-reset.
-// Use generation + boundUserId to discard stale responses.
+**Good (generation + session guard + cancellation):**
+```dart
 class SampleController {
   int _generation = 0;
   String _boundUserId = '';
@@ -26,15 +31,22 @@ class SampleController {
     _boundUserId = currentUserId;
     final data = await fetch();
     if (!_isCurrent(gen, currentUserId, true)) return; // Discard stale/cross-account response
-    // Apply data...
+    // Emit immutable state...
   }
 }
 ```
 
-## 2. Integer-Cent Money & Safe Submit Guard (Payment & Double-Submit)
+## 2. Integer-Cent Money vs Floating-Point Arithmetic
 
+**Bad:**
 ```dart
-// Parse & validate in integer cents, never double arithmetic.
+final yuan = double.tryParse(raw) ?? 0;
+if (yuan < 100 || yuan > 50000) return null;
+final cents = (yuan * 100).toInt(); // Floating-point truncation risk (e.g. 19.99 * 100 = 1998.9999...)
+```
+
+**Good:**
+```dart
 int? parseValidCents(String raw, {required int minCents, required int maxCents}) {
   final trimmed = raw.trim();
   if (!RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(trimmed)) return null;
@@ -48,18 +60,31 @@ int? parseValidCents(String raw, {required int minCents, required int maxCents})
 }
 ```
 
-Key submit invariants:
-1. Wrap the page with `PopScope(canPop: !_submitting)` while order creation or native SDK payment is in flight.
+## 3. Payment Submit & Third-Party Recovery
+
+Key invariants before/after `await`:
+1. Wrap the page in `PopScope(canPop: !_submitting)` while order creation or native pay SDK is in flight.
 2. Re-check `ModalRoute.of(context)?.isCurrent == true` after async order creation before launching the native pay SDK.
 3. Re-check `currentUserId == sessionUserId` after confirmation dialogs before calling the submit API.
-4. On unknown/cancelled third-party SDK results, poll the server order-status endpoint by order number and verify `amountCents` before showing success.
+4. Wrap external pay SDKs with a `WidgetsBindingObserver` lifecycle guard that resolves with `cancelled`/`unknown` if `AppLifecycleState.resumed` fires without a native SDK callback, and dispose it in `finally`.
+5. On `cancelled`/`unknown` (e.g. Alipay `8000`/`6004`), poll the server order-status endpoint by order number and verify `amountCents` before showing success.
 
-## 3. Third-Party Payment Lifecycle Guard (No-Callback Recovery)
+## 4. Account-Scoped Storage & Cache Envelopes
 
-When launching an external payment app (WeChat/Alipay), register a `WidgetsBindingObserver` that resolves with `cancelled`/`unknown` if `AppLifecycleState.resumed` fires without a native SDK callback (after a short grace window for platform channel delivery). Always dispose the observer in `finally` so the UI never deadlocks in `_submitting = true`.
+**Bad:**
+```dart
+// Plain SharedPreferences for token, no user prefix, no version/TTL
+prefs.setString('auth_token', token);
+prefs.setString('cached_profile', jsonEncode(profile));
+```
 
-## 4. Account-Scoped Storage & Cache Keys
+**Good:**
+- Store auth tokens in encrypted `SecureStorage`.
+- Prefix disk/cache keys with `userId` (or wipe the user directory on logout/switch).
+- Include `schemaVersion` and `updatedAt` in cached JSON envelopes; treat corrupt or expired cache entries as a cache miss rather than crashing.
 
-- Prefix disk/cache keys with `userId` (or clear the user directory on logout/switch).
-- Store auth tokens in encrypted `SecureStorage`, never `SharedPreferences`.
-- Include a `schemaVersion` and `updatedAt` timestamp in cached JSON envelopes; treat corrupt or expired cache entries as a cache miss rather than crashing.
+## 5. Behavior-First Tests (Out-of-Order & Account Switch)
+
+Test observable behavior rather than private fields:
+- Simulate `refresh()` completing *before* an older `loadMore()` / `initState()` future resolves, and assert the stale response does not overwrite newer state.
+- Simulate `currentUserId` changing while an async fetch is in flight, and assert the old user's response is discarded.
