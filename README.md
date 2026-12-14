@@ -2,7 +2,7 @@
 
 一套跨 Agent（**Antigravity / Codex / Claude Code**）的 Flutter 编码规范 Skill，结合 **Anthropic Claude Code 官方最佳实践** 与 **@poteto（Lauren Tan）`pstack` 工程方法论**，在 AI **写代码之前** 从根源防住常见线上事故与「打补丁式」代码。
 
-与代码审查工具配合使用：**写前预防（本仓库） + 提交前拦截（[`flutter-review-kit`](https://github.com/Solin-lucky/flutter-review-kit)）**。
+与代码审查工具配合使用：**写前预防（本仓库） + 提交前拦截（[`flutter-review-kit`](https://github.com/Solincc/flutter-review-kit)）**。
 
 ## 工程工作流（Explore → Plan → Code → Verify）
 
@@ -26,7 +26,7 @@
 ### 1. 克隆并安装（macOS / Linux）
 
 ```bash
-git clone https://github.com/Solin-lucky/flutter-coding-kit.git
+git clone https://github.com/Solincc/flutter-coding-kit.git
 cd flutter-coding-kit
 bash install.sh
 ```
@@ -55,14 +55,14 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 > **为什么推荐搭配「上下文瘦身 + 局部覆盖」？**  
 > 如果你的全局规则混杂了其他原生平台/技术栈，或公司仓库自带过于臃肿的 `AGENTS.md`（超出 Anthropic 200 行 / Codex 32 KiB 推荐上限），常驻上下文会严重稀释本 Skill 的执行力：
-> - **全局底座**：用 `~/.agents/AGENTS.md` 作为 < 50 行通用协作原则的单一真源，软链至 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 与 `~/.gemini/GEMINI.md`，原生 Android / iOS 等其他技术栈（如 [`ios-coding-kit`](https://github.com/Solin-lucky/ios-coding-kit)）拆成独立按需 Skill；
+> - **全局底座**：用 `~/.agents/AGENTS.md` 作为 < 50 行通用协作原则的单一真源，软链至 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md` 与 `~/.gemini/GEMINI.md`，原生 Android / iOS 等其他技术栈（如 [`ios-coding-kit`](https://github.com/Solincc/ios-coding-kit)）拆成独立按需 Skill；
 > - **Codex 局部覆盖**：用本地 `AGENTS.override.md` + `.git/info/exclude` 顶掉大体积 `AGENTS.md`（零改动 `.gitignore`），并在其中加 1 行条件引导：「编写或重构 Flutter 业务代码前加载 `flutter-safe-coding`」；
 > - **完整实践指南**：见 [《当团队 AGENTS.md 过于臃肿：如何在零改动公司仓库的前提下重构个人多 Agent 工程体系》](docs/ai-context-hygiene-and-skills.md)。
 
 ## 触发策略：为什么不做成无条件全自动？
 
 - `flutter-safe-coding` 自带语义匹配元数据，建议配合项目路由做**「有条件自动触发」**（写/改 Flutter 业务逻辑时自动加载，纯问答或单行文案调整跳过，避免上下文膨胀）。
-- 提交前门禁请配合 [**`flutter-review-kit`**](https://github.com/Solin-lucky/flutter-review-kit)：写完代码后，在**干净新会话**里用 `/flutter-review` 做提交前独立审查。
+- 提交前门禁请配合 [**`flutter-review-kit`**](https://github.com/Solincc/flutter-review-kit)：写完代码后，在**干净新会话**里用 `/flutter-review` 做提交前独立审查。
 
 ## 卸载
 
